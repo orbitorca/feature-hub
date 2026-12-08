@@ -57,10 +57,10 @@ Everything the platform needs to build and run your app — for ANY language or 
 ## 9. Image size
 
 - The built image may take at most **5.00 GB unpacked (5000000000 bytes)**: the sum of every layer after decompression, which is what it takes on disk. An image of exactly 5000000000 bytes passes; one byte more is refused before it is stored, and the build error says the size and the limit in bytes.
-- `docker images` shows a different number depending on the Docker version (with the newer image store it includes a compressed copy), so do not compare it with the limit. Check with the script instead, in the project root:
+- `docker images` shows a different number depending on the Docker version (with the newer image store it includes a compressed copy), so do not compare it with the limit. Check with the script `check-image-size.sh` that sits next to this file, at the same commit: take this file's address, replace `contract.md` with `check-image-size.sh`, and run in the project root:
 
   ```
-  curl -fsSL https://raw.githubusercontent.com/orbitorca/feature-hub/main/deploy/check-image-size.sh | sh
+  curl -fsSL <that address> | sh
   ```
 
   It builds the image for `linux/amd64` the way the platform does and prints `OK` or `TOO LARGE` with both numbers in bytes. A base image that moved since can shift the result by a few MB, so keep a margin.
@@ -90,6 +90,7 @@ Everything the platform needs to build and run your app — for ANY language or 
 - 2026-10-22 — section 5: a request to the app carries at most 25 MB; a bigger one gets `413` before the app sees it.
 - 2026-10-13 — section 1: a `Dockerfile` is optional for common stacks; the platform builds from what the project declares, a `Dockerfile` always wins. Section 3: migrations run from the `start` script or the `CMD`, never at build time.
 - 2026-10-12 — sections 1 and 3: the readiness scan checks the port and host the app listens on (block), a development server in the start command and a migration in a `RUN` step (warn). Section 8: health requests are left out of the logs the platform shows.
+- 2026-12-08 — section 9: the size check script is taken from the same commit as this file, never from a moving branch.
 - 2026-10-12 — section 3: `DATABASE_URL` is settable by the owner while the app has no database of ours.
 - 2026-10-09 — section 8: health is a `GET /__meta/health` request; any answer counts, only a closed port fails.
 - 2026-10-08 — section 3: env vars exist at run time only, the build sees none of them.

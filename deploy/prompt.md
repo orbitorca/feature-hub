@@ -62,7 +62,8 @@ This app deploys as ONE Docker container on a hosting platform. Make it comply:
 - The image may take at most 5000000000 bytes (5.00 GB) UNPACKED. Keep it small: a
   .dockerignore without .git/node_modules/build output/media, a multi-stage build that
   copies only what runs, production dependencies only. Do NOT judge the size by
-  `docker images` (its number differs between Docker versions). Check it with:
-  curl -fsSL https://raw.githubusercontent.com/orbitorca/feature-hub/main/deploy/check-image-size.sh | sh
+  `docker images` (its number differs between Docker versions). Check it with the
+  check-image-size.sh script from the same folder and commit as this prompt:
+  curl -fsSL <its address> | sh
   and ship only when it prints OK.
 ```
