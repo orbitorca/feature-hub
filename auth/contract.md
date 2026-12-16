@@ -105,6 +105,15 @@ A password that breaks a rule answers `422` with a `weak_password` object:
 `reasons` lists `length` and/or `characters`. Accounts created before the rules existed
 keep logging in; their login response may carry a `weak_password` field, which is safe to ignore.
 
+## Too many attempts
+Sign-in, sign-up, password reset and email confirmation are limited per visitor address. Past the
+limit they answer `429`: ask the user to wait a minute and try again, keep the form filled in, and
+never retry in a loop.
+
+The limit needs the visitor's address. Calls from the browser carry it already. When your **server**
+calls these endpoints for a visitor, copy the `X-Real-IP` header of the visitor's request onto your
+call, so each visitor is counted on their own.
+
 ## POST /recover
 Starts a password reset. **Always answers `200`**, even for an address with no account —
 so the app cannot be used to discover which emails are registered. Show the same
@@ -179,6 +188,7 @@ signed in. The users are not deleted; they stay in the app's database, and turni
 back on brings them back.
 
 ## Changelog
+- 2026-12-16: too many attempts (`429`) and the `X-Real-IP` header for calls from your server.
 - 2026-10-07: what the app sees once the owner turns the feature off (section above); the
   users are kept.
 - 2026-09-18: passwords known from data leaks are no longer refused; `reasons` is `length` and/or

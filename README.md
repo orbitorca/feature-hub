@@ -56,7 +56,3 @@ the app's own database.
 - [`auth/`](auth/) — end-user accounts, login, password reset, email change. Edge: runs
   beside the app, users live in the app's own database.
 - (later) `email/`, `files/`, …
-
----
-Commits: English, one-line Conventional Commits, no AI/agent trailer — same standard
-as the rest of OrbitOrca.

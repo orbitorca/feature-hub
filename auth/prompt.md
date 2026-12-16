@@ -40,6 +40,12 @@ Do NOT hash passwords, do NOT create a users table, do NOT sign or verify JWTs y
     A weak password answers 422 with a `weak_password` object: ask for a stronger password
     and keep the form filled in. Never show it as a generic error.
 
+- Too many attempts: sign-in, sign-up, password reset and email confirmation are limited per
+    visitor address and answer 429 past the limit. Ask the user to wait a minute, keep the form
+    filled in, never retry in a loop. If your SERVER calls these endpoints for a visitor, you
+    MUST copy the X-Real-IP header of the visitor's request onto the call, so each visitor
+    is counted on their own.
+
 - Protect a route (ALWAYS on the server):
     GET $META_AUTH_URL/user   with the caller's  Authorization: Bearer <access_token>
       ->  200 = valid; the body is the user.
