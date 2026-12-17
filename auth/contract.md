@@ -90,7 +90,7 @@ curl -sX PUT "$META_AUTH_URL/user" \
 ```
 
 ## Password rules
-Enforced on `POST /signup` and on every password change (`PUT /user`, including a reset):
+Enforced on `POST /signup`, on every password change (`PUT /user`) and on a reset:
 
 - at least 8 characters, with a lowercase letter, an uppercase letter and a digit;
 - at most 72 characters.
@@ -115,7 +115,10 @@ calls these endpoints for a visitor, copy the `X-Real-IP` header of the visitor'
 call, so each visitor is counted on their own.
 
 ## POST /recover
-Starts a password reset. **Always answers `200`**, even for an address with no account —
+Starts a password reset: the user gets an email with a link to a ready-made page on your app's own
+address (`/__meta/account/...`), sets the new password there and goes back to your app to log in
+with it. Your app needs no "set a new password" page for this. **Always answers `200`**, even
+for an address with no account —
 so the app cannot be used to discover which emails are registered. Show the same
 "check your inbox" message either way.
 
@@ -128,12 +131,13 @@ curl -sX POST "$META_AUTH_URL/recover" \
 
 ## The emailed link — the session comes back in the URL **fragment**
 
-Every email the platform sends (confirmation, password reset, email change) contains a
-link. When the user clicks it, the auth service redirects (`303`) to the app's **home
-page** with the session in the URL fragment:
+The emails that confirm an address (sign-up, email change) link to a ready-made page on your
+app's own address with one button. After the click the auth service redirects (`303`) to the app's
+**home page** with the session in the URL fragment. If the app has a service worker, it must let
+`/__meta/*` go to the network.
 
 ```
-https://your-app.example.com/#access_token=eyJ...&refresh_token=...&expires_in=3600&type=recovery
+https://your-app.example.com/#access_token=eyJ...&refresh_token=...&expires_in=3600&type=signup
 ```
 
 A fragment is **never sent to the server**. The app must read it in the browser:
@@ -141,24 +145,21 @@ A fragment is **never sent to the server**. The app must read it in the browser:
 1. On page load, take `window.location.hash`, strip the leading `#`, parse it with
    `URLSearchParams`.
 2. `type=signup` → the address is confirmed. Store the session; the user is logged in.
-3. `type=recovery` → show a "set a new password" form, then call
-   `PUT /__meta/auth/user` with `Authorization: Bearer <access_token from the fragment>`
-   and body `{"password":"..."}`.
-4. `type=email_change` → the address is confirmed. The change completes when the other
+3. `type=email_change` → the address is confirmed. The change completes when the other
    mailbox confirms too.
-5. Clear the fragment afterwards (`history.replaceState`) so the token does not linger in
+4. Clear the fragment afterwards (`history.replaceState`) so the token does not linger in
    the address bar or in `document.referrer`.
 
 An app that looks for a query string instead of a fragment will silently break every
-password reset: the user lands on the home page and nothing happens.
+confirmation: the user lands on the home page and nothing happens.
 
 ## Mapping rules (any language/framework)
 - **Protect a route:** read `Authorization`, call `GET /user` with it from the server,
   serve only on `200`. Store `user.id` as a foreign key on the app's rows.
 - **Sign-up flow:** `POST /signup` → tell the user to check their inbox. Do not log them
   in; login fails until they confirm.
-- **Reset flow:** a form that calls `POST /recover` → the "check your inbox" message →
-  the fragment handler above.
+- **Reset flow:** a form that calls `POST /recover` → the "check your inbox" message. The
+  ready-made page does the rest.
 - **Password fields** (sign-up, new password): show the [password rules](#password-rules), check
   them before sending, and on a `weak_password` `422` ask for a stronger password without clearing
   the form.
@@ -188,6 +189,10 @@ signed in. The users are not deleted; they stay in the app's database, and turni
 back on brings them back.
 
 ## Changelog
+- 2026-12-17: the new password is set on a ready-made page on the app's address, and confirming an
+  address takes a click on one. The emails carry the app's name as the sender. Opening an emailed
+  link no longer uses it up. An app that still handles `type=recovery` keeps working; that code is
+  no longer reached.
 - 2026-12-16: too many attempts (`429`) and the `X-Real-IP` header for calls from your server.
 - 2026-10-07: what the app sees once the owner turns the feature off (section above); the
   users are kept.

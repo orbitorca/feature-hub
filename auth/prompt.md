@@ -56,19 +56,20 @@ Do NOT hash passwords, do NOT create a users table, do NOT sign or verify JWTs y
 - Password reset:
     POST /recover   {"email"}  ->  200 always, even for an unknown address (do not leak
     which emails exist). Show the same "check your inbox" message either way.
+    The emailed link opens a ready-made page on your app's own address (/__meta/account/...),
+    which takes the new password and sends the user back to your app to log in. Do NOT build a
+    "set a new password" page for it.
 
-- The emailed link (confirmation AND reset) sends the user to your HOME PAGE with the
-  session in the URL FRAGMENT, which never reaches your server:
-      https://your-app.example.com/#access_token=...&refresh_token=...&type=recovery
+- The emailed confirmation link opens a ready-made page on your app's address with one
+  button; the click sends the user to your HOME PAGE with the session in the URL FRAGMENT, which never reaches your server:
+      https://your-app.example.com/#access_token=...&refresh_token=...&type=signup
   The fragment fields are named `access_token`, `refresh_token` and `type` — NOT `token`.
   Read `access_token`; a `token` param does not exist, and reading it makes the emailed link
-  silently do nothing, breaking BOTH confirmation and password reset.
+  silently do nothing.
   On page load, parse window.location.hash (strip "#", then URLSearchParams):
     type=signup    -> address confirmed; store the session and log the user in.
-    type=recovery  -> show a "set a new password" form, then
-                      PUT /__meta/auth/user   Authorization: Bearer <access_token from the fragment>
-                      {"password": "<new password>"}
   Then clear the fragment with history.replaceState so the token does not linger.
+  A service worker, if the app has one, must let /__meta/* go to the network.
 
 - Changing an address: PUT /user {"email"} mails BOTH the old and the new address; the
   change lands only when both are confirmed.
