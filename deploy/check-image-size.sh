@@ -11,7 +11,7 @@
 # Needs Docker with buildx. Prints OK or TOO LARGE with both numbers in bytes; exits 1 when too large.
 set -eu
 
-# Keep in step with the platform's limit (contracts IMAGE_SIZE_LIMIT_BYTES).
+# Keep in step with the platform's limit.
 LIMIT_BYTES=5000000000
 BUILDER=orbitorca-size-check
 

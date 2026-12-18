@@ -12,7 +12,7 @@ password, signs a token, or creates a users table.
 
 | Caller | Base | Why |
 |---|---|---|
-| The app's **server** code | `$META_AUTH_URL` (injected env var) | a private loopback address inside the app's container group |
+| The app's **server** code | `$META_AUTH_URL` (injected env var) | reachable only from your app's server |
 | The **browser** (your frontend) | `/__meta/auth` — relative, on the app's own domain | `META_AUTH_URL` is not reachable from outside the group |
 
 Paths below are shown without a base. Prepend whichever applies. Send
@@ -93,9 +93,10 @@ curl -sX PUT "$META_AUTH_URL/user" \
 Enforced on `POST /signup`, on every password change (`PUT /user`) and on a reset:
 
 - at least 8 characters, with a lowercase letter, an uppercase letter and a digit;
-- at most 72 characters.
+- at most 72 characters (an accented letter or an emoji counts as more than one).
 
-A password that breaks a rule answers `422` with a `weak_password` object:
+A password that is too long answers `400`. One that breaks another rule answers `422` with a
+`weak_password` object:
 
 ```json
 { "code": 422, "error_code": "weak_password", "msg": "...",
@@ -117,10 +118,9 @@ call, so each visitor is counted on their own.
 ## POST /recover
 Starts a password reset: the user gets an email with a link to a ready-made page on your app's own
 address (`/__meta/account/...`), sets the new password there and goes back to your app to log in
-with it. Your app needs no "set a new password" page for this. **Always answers `200`**, even
-for an address with no account —
-so the app cannot be used to discover which emails are registered. Show the same
-"check your inbox" message either way.
+with it. Your app needs no "set a new password" page for this. Answers `200` also for an address
+with no account. Show the same "check your inbox" message whatever the answer is, `429` included,
+so your app never tells a visitor which emails are registered.
 
 - Body: `{ "email": "..." }`
 
@@ -164,9 +164,10 @@ confirmation: the user lands on the home page and nothing happens.
   them before sending, and on a `weak_password` `422` ask for a stronger password without clearing
   the form.
 - **Never** write a `users` table, hash a password, or verify a JWT yourself.
-- The app's database gets a schema named `auth`, owned by the auth service. The app has
-  `SELECT` on it (join your rows to `auth.users` by `user_id`) and nothing more. Keep the
-  app's own tables and migrations in `public`.
+- The app's database gets a schema named `auth`, owned by the auth service. The app
+  has no access to it, not even to read. Take the user from `GET /user`, store `user.id` on the
+  app's own rows, and keep any user data the app needs to query (a display name, for example) in
+  its own tables in `public`.
 - `/__meta/*` on the app's domain belongs to the platform. Do not define routes there.
 
 ## Errors
@@ -178,7 +179,7 @@ The exception is `weak_password` on a `422` ([password rules](#password-rules)).
 Enabling the feature can fail from the dashboard with
 `{ "error": { "code": "APP_ERROR.APP_AUTH.<CODE>" } }`: `DATABASE_REQUIRED` (the app
 declared no database), `DATABASE_NOT_READY` (deploy the app once first), `NOT_AVAILABLE`
-(the platform environment has no auth image configured).
+(not available right now; contact support).
 
 ## When the owner turns the feature off
 The owner can turn user accounts off in the dashboard at any time. The running version keeps
@@ -189,17 +190,19 @@ signed in. The users are not deleted; they stay in the app's database, and turni
 back on brings them back.
 
 ## Changelog
+- 2026-12-18: the app's database login cannot read the `auth` schema: link rows by the `id` from
+  `GET /user`. A password that is too long answers `400`. Show the same message for every answer of
+  `POST /recover`.
 - 2026-12-17: the new password is set on a ready-made page on the app's address, and confirming an
-  address takes a click on one. The emails carry the app's name as the sender. Opening an emailed
-  link no longer uses it up. An app that still handles `type=recovery` keeps working; that code is
+  address takes a click on one. The emails carry the app's name as the sender. A link is
+  used only when the button on the page is clicked. An app that still handles `type=recovery` keeps working; that code is
   no longer reached.
 - 2026-12-16: too many attempts (`429`) and the `X-Real-IP` header for calls from your server.
 - 2026-10-07: what the app sees once the owner turns the feature off (section above); the
   users are kept.
-- 2026-09-18: passwords known from data leaks are no longer refused; `reasons` is `length` and/or
-  `characters`.
+- 2026-09-18: `reasons` is `length` and/or `characters`.
 - 2026-09-15: password rules: at least 8 characters with a lowercase letter, an uppercase
-  letter and a digit, no leaked passwords. A weak password answers `422` with `weak_password`.
+  letter and a digit. A weak password answers `422` with `weak_password`.
 - 2026-07-10 — initial contract. `POST /signup`, `POST /token?grant_type=password`,
   `POST /recover`, `GET /user` (validation: `200` = valid, `403` = invalid), `PUT /user`.
   Emailed links redirect to the app root with the session in the URL fragment.

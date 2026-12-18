@@ -35,10 +35,10 @@ Do NOT hash passwords, do NOT create a users table, do NOT sign or verify JWTs y
 
 - Password rules (the service enforces them on /signup and every password change):
     at least 8 characters, with a lowercase letter, an uppercase letter and a digit;
-    at most 72 characters.
+    at most 72 characters (an accented letter or an emoji counts as more than one).
     Show the rules next to every password field and check them in the form before sending.
-    A weak password answers 422 with a `weak_password` object: ask for a stronger password
-    and keep the form filled in. Never show it as a generic error.
+    A weak password answers 422 with a `weak_password` object, a too long one answers 400:
+    say which rule it breaks and keep the form filled in. Never show it as a generic error.
 
 - Too many attempts: sign-in, sign-up, password reset and email confirmation are limited per
     visitor address and answer 429 past the limit. Ask the user to wait a minute, keep the form
@@ -54,8 +54,9 @@ Do NOT hash passwords, do NOT create a users table, do NOT sign or verify JWTs y
     Store user.id as the owner of every record this user creates.
 
 - Password reset:
-    POST /recover   {"email"}  ->  200 always, even for an unknown address (do not leak
-    which emails exist). Show the same "check your inbox" message either way.
+    POST /recover   {"email"}  ->  200, also for an unknown address. Show the same
+    "check your inbox" message whatever the answer is, 429 included: never tell a visitor
+    which emails exist.
     The emailed link opens a ready-made page on your app's own address (/__meta/account/...),
     which takes the new password and sends the user back to your app to log in. Do NOT build a
     "set a new password" page for it.
@@ -75,7 +76,8 @@ Do NOT hash passwords, do NOT create a users table, do NOT sign or verify JWTs y
   change lands only when both are confirmed.
 
 Reserved by the platform: the `/__meta/*` path prefix on this app's domain, the `auth`
-schema in this app's database (you get SELECT on it — keep your own tables in `public`),
+schema in this app's database (you have NO access to it, not even SELECT: link your rows by the
+`id` from GET /user and keep the user data you need in your own tables in `public`),
 and the env vars PORT, DATABASE_URL (this app has a platform database) and anything starting
 with META_.
 

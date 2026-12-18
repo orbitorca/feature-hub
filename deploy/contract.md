@@ -24,7 +24,7 @@ Everything the platform needs to build and run your app — for ANY language or 
 ## 4. Database (only if your app stores data)
 
 - Connect via **`process.env.DATABASE_URL`** (a managed Postgres we run). Use the host/port from the string exactly as given — do not point at `localhost`, do not ship a database inside your image.
-- **Do NOT use SSL for the database connection.** The link runs inside a private network, so the database does not offer SSL — if your client enables it you get `Error: The server does not support SSL connections` and the app crash-loops. In node-postgres pass `ssl: false` (or omit `ssl`); do not set `sslmode=require`. (Don't assume "managed Postgres ⇒ SSL" — here it's off by design.)
+- **Do NOT enable SSL for the database connection.** With it on, the connection fails with `Error: The server does not support SSL connections` and the app crash-loops. In node-postgres pass `ssl: false` (or omit `ssl`); do not set `sslmode=require`.
 - The **`public` schema ALREADY EXISTS** and you create your tables in it. **Do NOT run `CREATE SCHEMA`** (not even `CREATE SCHEMA IF NOT EXISTS public`): your role is not the database owner/superuser, so it fails with `permission denied for database` and your app crash-loops on boot. Create tables directly:
 
   ```sql
@@ -32,7 +32,7 @@ Everything the platform needs to build and run your app — for ANY language or 
   ```
 
   You have full rights **inside `public`** (create tables/indexes, read/write) — run your own migrations there, idempotently, on startup.
-- If end-user accounts (auth) are enabled, an **`auth` schema** also appears in your database; it is the platform's and you get read-only (`SELECT`) on it. Keep your own tables in `public`; link a row to a user by the auth `user.id`.
+- If end-user accounts (auth) are enabled, an **`auth` schema** also appears in your database; it is the platform's and your app has no access to it, not even to read. Keep your own tables in `public`; link a row to a user by the `id` from `GET /user`.
 
 ## 5. Disk is ephemeral — persist in the database
 
@@ -44,6 +44,7 @@ Everything the platform needs to build and run your app — for ANY language or 
 ## 6. Reserved
 
 - The **`/__meta/*`** path prefix on your app's domain is the platform's — served before your app sees the request. Do NOT define routes under it.
+- Paths that name private files (`.env` and its variants, `.git`, `.git-credentials`, `.svn`, `.hg`) always answer `404` on your app's address. Do NOT serve anything there.
 
 ## 7. Logs go to stdout/stderr
 
@@ -87,6 +88,7 @@ Everything the platform needs to build and run your app — for ANY language or 
 - [ ] Nothing in the build (the `build` script or the Dockerfile's build steps) needs a key, a database or an external service (env vars exist at run time only).
 
 ## Changelog
+- 2026-12-18 — section 4: no SSL on the database connection; the app has no access to the `auth` schema, not even to read. Section 6: private file paths always answer `404`.
 - 2026-10-22 — section 5: a request to the app carries at most 25 MB; a bigger one gets `413` before the app sees it.
 - 2026-10-13 — section 1: a `Dockerfile` is optional for common stacks; the platform builds from what the project declares, a `Dockerfile` always wins. Section 3: migrations run from the `start` script or the `CMD`, never at build time.
 - 2026-10-12 — sections 1 and 3: the readiness scan checks the port and host the app listens on (block), a development server in the start command and a migration in a `RUN` step (warn). Section 8: health requests are left out of the logs the platform shows.

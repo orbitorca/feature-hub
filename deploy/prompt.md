@@ -27,13 +27,13 @@ This app deploys as ONE Docker container on a hosting platform. Make it comply:
   browser.
 
 - Database (only if you store data): connect via process.env.DATABASE_URL (managed
-  Postgres). Do NOT enable SSL — the DB link is on a private network and does not offer
-  SSL (node-postgres: `ssl: false`; never `sslmode=require`), otherwise you get "server
-  does not support SSL connections" and crash-loop. The `public` schema ALREADY EXISTS —
+  Postgres). Do NOT enable SSL (node-postgres: `ssl: false`; never `sslmode=require`),
+  otherwise you get "server does not support SSL connections" and crash-loop. The `public` schema ALREADY EXISTS —
   create your tables in it with `CREATE TABLE IF NOT EXISTS public.<name> (...)`. Do NOT
   run `CREATE SCHEMA` (you are not the DB owner → it fails with "permission denied for
   database" and the app crash-loops). If accounts are enabled, an `auth` schema appears
-  and is read-only to you — keep your tables in `public`, link by the auth user.id.
+  that you cannot access, not even to read — keep your tables in `public`, link by the `id`
+  from GET /user.
 
 - The container disk is EPHEMERAL — every deploy/restart starts from a clean image and
   local writes are lost. Persist everything that matters in the database (DATABASE_URL):
